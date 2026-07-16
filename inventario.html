@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#16233a">
+<link rel="icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<title>ErgoCampo · Gerar Inventário de Riscos</title>
+<script src="ec-core.js"></script>
+<style>
+  :root{--tinta:#16233a;--tinta2:#24435c;--ouro:#e8c85a;--linha:#d5dbe3;--papel:#f6f7f9;--branco:#fff;
+    --suave:#61707f;--texto:#1b2431;--verde:#0f7a4d;--rr:11px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;padding-bottom:60px}
+  .navmenu{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:50;background:#0f1a2e;color:var(--ouro);text-decoration:none;font-weight:600;font-size:13px;padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.10)}
+  header.top{background:var(--tinta);color:#fff;padding:16px;border-bottom:3px solid var(--ouro)}
+  header.top .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a9bdd4;font-weight:600}
+  header.top h1{font-size:18px;font-weight:600;margin-top:2px}
+  header.top p{font-size:12px;color:#c3d1e2;margin-top:3px}
+  .wrap{max-width:820px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid var(--linha);border-radius:var(--rr);padding:14px;margin-bottom:12px}
+  .nota{background:#eef3f7;border:1px solid var(--linha);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--tinta2);line-height:1.55;margin-bottom:12px}
+  label{display:block;font-size:11.5px;font-weight:600;color:var(--tinta2);margin:10px 0 3px}
+  input,textarea,select{width:100%;font-size:14.5px;padding:9px 10px;border:1px solid var(--linha);border-radius:8px;font-family:inherit;background:#fff}
+  textarea{min-height:64px;resize:vertical}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--tinta);border-color:var(--tinta)}
+  .secTit{font-size:13px;font-weight:700;color:var(--tinta);margin:2px 0 8px;display:flex;align-items:center;gap:7px}
+  .secTit .n{background:var(--tinta);color:#fff;width:22px;height:22px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex:0 0 auto}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .funcRow{display:grid;grid-template-columns:1fr 60px 60px 32px;gap:6px;align-items:center;margin-top:6px}
+  .funcRow input{padding:7px 8px;font-size:13.5px}
+  .addf{background:var(--tinta2);color:#fff;border:none;padding:7px 12px;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;margin-top:8px;font-family:inherit}
+  .delf{background:none;border:none;color:#b4232a;font-size:16px;cursor:pointer}
+  .preview{background:#fff;border:1px solid var(--linha);border-radius:10px;padding:12px;font-size:12.5px}
+  .eixo-line{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid var(--linha)}
+  .eixo-line:last-child{border-bottom:none}
+  .badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;color:#fff}
+  .b-ok{background:#0f7a4d}.b-pi{background:#b4232a}
+  .pc{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px}
+  .PC1,.PC2{background:#e6efdf;color:#0f7a4d}.PC3{background:#fbf3d6;color:#8a6d00}.PC4{background:#fbe3d0;color:#c8641e}.PC5{background:#f7e3e3;color:#b4232a}
+  .btn{width:100%;background:var(--verde);color:#fff;border:0;padding:14px;border-radius:var(--rr);font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:8px}
+  .btn.sec{background:var(--tinta)}
+  .seg-tab{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+  .seg-tab th{background:var(--tinta);color:#fff;padding:5px;font-size:10.5px}
+  .seg-tab td{border-bottom:1px solid var(--linha);padding:5px;text-align:center}
+  .seg-tab td:first-child{text-align:left}
+  .seg-card{border:1px solid var(--linha);border-radius:10px;padding:11px;margin-bottom:10px;background:#fbfcfd}
+  .seg-card-tit{font-size:13px;font-weight:700;color:var(--tinta);margin-bottom:4px}
+  .seg-card-met{font-size:11px;font-weight:600;color:var(--suave)}
+  .seg-card label{margin:8px 0 2px}
+  .seg-card input{font-size:13.5px;padding:7px 9px}
+  .foot{font-size:11px;color:var(--suave);text-align:center;margin-top:14px;line-height:1.6}
+  .empty{color:var(--suave);font-size:13px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<a href="index.html" class="navmenu">&#8249; Menu ErgoCampo</a>
+<header class="top">
+  <div class="brand">ErgoCampo</div>
+  <h1>Gerar Inventário de Riscos</h1>
+  <p>O app monta o inventário do GHE a partir das avaliações já feitas · saída em Word editável</p>
+</header>
+
+<div class="wrap">
+  <div id="ecBanner"></div>
+  <div class="nota"><b>Como funciona:</b> o app já tem a varredura e os resultados das ferramentas salvos neste GHE. Ele calcula NRO → PC automaticamente (severidade por segmento · régua VOASEG Rev01) e monta os eixos (família marcada → PI · demais → Conforme). Você só preenche abaixo os campos de <b>julgamento</b> que o app não tem como adivinhar, e gera o Word.</div>
+
+  <div id="conteudo"></div>
+</div>
+
+<script>
+let R=null, GID=null;
+
+function el(id){ return document.getElementById(id); }
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function init(){
+  GID = EC.ctxId&&EC.ctxId();
+  if(!GID){ el('conteudo').innerHTML='<div class="card"><div class="empty">Nenhum GHE selecionado. Abra um GHE no menu e volte aqui para gerar o inventário dele.</div></div>'; return; }
+  R = EC.montarInventario(GID);
+  if(!R){ el('conteudo').innerHTML='<div class="card"><div class="empty">GHE não encontrado.</div></div>'; return; }
+  const nome = R.ghe||'(sem nome)';
+  el('ecBanner').innerHTML='<div class="nota" style="margin-bottom:12px">📌 Gerando inventário do GHE: <b>'+esc(nome)+'</b> · Setor: <b>'+esc(R.setor)+'</b></div>';
+  render();
+}
+
+function render(){
+  const inv = R.inv;
+  const funcoes = (inv.funcoes&&inv.funcoes.length)?inv.funcoes:[{cargo:'',h:'',m:''}];
+  let funcHtml='';
+  funcoes.forEach((f,i)=>{
+    funcHtml+='<div class="funcRow">'
+      +'<input placeholder="Função / cargo" value="'+esc(f.cargo)+'" oninput="updFunc('+i+',\'cargo\',this.value)">'
+      +'<input placeholder="H" inputmode="numeric" value="'+esc(f.h)+'" oninput="updFunc('+i+',\'h\',this.value)">'
+      +'<input placeholder="M" inputmode="numeric" value="'+esc(f.m)+'" oninput="updFunc('+i+',\'m\',this.value)">'
+      +'<button class="delf" onclick="delFunc('+i+')">✕</button></div>';
+  });
+
+  // preview dos eixos calculados
+  let eixoHtml='';
+  const NOMES={1:'1 · Mobiliário',2:'2 · Equipamentos',3:'3 · Condições ambientais',4:'4 · Organização do trabalho',5:'5 · Manuseio de cargas',6:'6 · Fatores psicossociais'};
+  R.eixos.forEach(e=>{
+    const ehClasse = /^PC[1-5]$/.test(e.status);
+    let badge, pcTag='';
+    if(ehClasse){
+      const cor=EC.pcCor(e.status);
+      badge='<span class="badge" style="background:'+cor.bg+';color:'+cor.c+';border:1px solid '+cor.c+'">'+e.status+'</span>';
+      pcTag='<span class="pc" style="background:'+cor.bg+';color:'+cor.c+'">NRO '+(e.nro!=null?fmtN(e.nro):'—')+'</span>';
+    }
+    else if(e.status==='PI'){ badge='<span class="badge b-pi">CONTÉM PI</span>'; }
+    else if(e.status==='N/A'){ badge='<span class="badge" style="background:#eceff2;color:#61707f">N/A'+(e.inconsistente?' ⚠':'')+'</span>'; }
+    else if(e.status==='PEND'){ badge='<span class="badge" style="background:#f3e8cf;color:#9a7a10">NÃO AVALIADO</span>'; }
+    else { badge='<span class="badge b-ok">OK</span>'; }
+    eixoHtml+='<div class="eixo-line"><span>'+NOMES[e.n]+'</span><span>'+pcTag+' '+badge+'</span></div>';
+  });
+
+  // preview dos segmentos com NRO
+  let segHtml='';
+  if(R.segmentos.length){
+    segHtml='<table class="seg-tab"><thead><tr><th>Segmento</th><th>Método</th><th>IE</th><th>FeC</th><th>P</th><th>S</th><th>NRO</th><th>PC</th></tr></thead><tbody>';
+    R.segmentos.forEach(s=>{
+      const opts=s.fecOpts||[1.00];
+      let fsel;
+      if(opts.length<=1){
+        // Quadro 10: FeC = 1,00 obrigatório (controles já capturados pelos insumos)
+        fsel='<span title="Quadro 10 — controles já capturados pelos insumos do método. FeC = 1,00 obrigatório (redução = dupla contagem, vedado). Eficácia de medida nova demonstra-se por remedição (NR-01, 1.5.4.4.6 \'a\')." style="cursor:help;border-bottom:1px dotted var(--suave)">1,00 🔒</span>';
+      } else {
+        fsel='<select onchange="updFec(\''+s.id+'\',this.value)" style="font-size:12px;padding:2px 4px;border:1px solid var(--linha,#ccd);border-radius:6px">';
+        opts.forEach(v=>{ fsel+='<option value="'+v.toFixed(2)+'"'+(Math.abs(s.fec-v)<0.001?' selected':'')+'>'+v.toFixed(2).replace('.',',')+'</option>'; });
+        fsel+='</select>';
+      }
+      const _c=EC.pcCor(s.pc);
+      segHtml+='<tr><td>'+esc(s.seg)+'</td><td>'+esc(s.metodo)+'</td><td>'+s.ie+'</td><td>'+fsel+'</td><td>'+fmtN(s.p)+'</td><td>'+s.s+'</td><td><b>'+fmtN(s.nro)+'</b></td><td><span class="pc" style="background:'+_c.bg+';color:'+_c.c+'">'+s.pc+'</span></td></tr>';
+      // FeC < 1,00 exige justificativa expressa (Rev01, 5.6.1): controle,
+      // insumo não afetado e fundamento técnico — sem ela o FeC não se sustenta
+      if(s.fec<1){
+        const falta=!(s.fecJust&&s.fecJust.trim());
+        segHtml+='<tr><td colspan="8" style="padding:6px 8px;background:'+(falta?'#fdf1dc':'#f3f7f3')+'">'
+          +'<div style="font-size:11px;font-weight:700;color:'+(falta?'#b7791f':'#15683e')+';margin-bottom:3px">'
+          +(falta?'⚠ Justificativa OBRIGATÓRIA para FeC '+fmtN(s.fec)+' ('+esc(s.metodo)+')':'Justificativa do FeC '+fmtN(s.fec)+' ('+esc(s.metodo)+')')
+          +'</div>'
+          +'<input value="'+esc(s.fecJust||'')+'" placeholder="'+(s.id==='owas'?'Declarar amostragem PONTUAL + rodízio formal (escala nº/data) · insumo não afetado · fundamento':'Rodízio formal (escala nº/data · verificação in loco) · insumo não afetado: exposição temporal · fundamento')+'" '
+          +'oninput="updCampo(\'fec:'+s.id+'\',\'just\',this.value)" style="width:100%;box-sizing:border-box;font-size:12px;padding:5px 7px;border:1px solid var(--linha,#ccd);border-radius:6px"></td></tr>';
+      }
+    });
+    segHtml+='</tbody></table><div style="font-size:11px;color:var(--suave);margin-top:5px;line-height:1.5"><b>FeC (AEP Rev01, 5.6.1):</b> redução abaixo de 1,00 é admitida <b>exclusivamente</b> nas exceções do Quadro 10 — REBA/RULA (rodízio formal documentado e verificado, limite 0,75) e OWAS somente com amostragem pontual. Todos os demais métodos: FeC = 1,00 obrigatório (🔒) — os controles existentes já entram pelos insumos; reduzir seria dupla contagem. Eficácia de medida nova demonstra-se por remedição (NR-01, 1.5.4.4.6 "a"), não por FeC. Escala do Quadro 3 (0,50/0,25/0,10) aplica-se ao fluxo psicossocial COPSOQ, fora deste app.</div>';
+  } else {
+    segHtml='<div class="empty" style="padding:12px">Nenhuma ferramenta com resultado salva neste GHE ainda. Os eixos biomecânicos sairão sem cálculo — avalie com as ferramentas primeiro.</div>';
+  }
+
+  // campos editáveis por segmento (fonte/danos/medidas · padrão fixo, editável)
+  let campHtml='';
+  const todosSeg = R.segmentos;  // só principais; complementares vão como nota
+  if(todosSeg.length){
+    todosSeg.forEach(sg=>{
+      const cp=sg.cp;
+      // rótulo do estado da trinca: padrão do Quadro XX × editado pelo RT
+      let tag='';
+      if(cp.danosPad){
+        tag = cp.danosEditado
+          ? ' <span style="font-size:10px;font-weight:700;color:#b7791f">(editado pelo RT — piso do Quadro XX: não suprimir itens da trinca)</span>'
+          : ' <span style="font-size:10px;font-weight:700;color:#15683e">(trinca padrão · Quadro XX)</span>';
+      }
+      const btnPad = (cp.danosPad && cp.danosEditado)
+        ? '<button type="button" onclick="restauraTrinca(\''+cp.chave+'\')" style="font-size:10px;padding:2px 8px;margin-left:6px;border:1px solid var(--linha,#ccd);border-radius:6px;background:#eef3f7;color:#24435c;cursor:pointer">↺ Trinca padrão</button>'
+        : '';
+      const phDanos = cp.danosPad ? 'Trinca do Quadro XX' : (sg.id==='nasatlx'
+        ? 'Trinca psicossocial própria — Manual Metodológico Psicossocial VOASEG (ex.: F43 · F32 · Z73.0)'
+        : 'ex.: M54 · lombalgia');
+      campHtml+='<div class="seg-card">'
+        +'<div class="seg-card-tit">'+esc(sg.seg)+' <span class="seg-card-met">'+esc(sg.metodo)+' · '+sg.pc+' · NRO '+fmtN(sg.nro)+'</span></div>'
+        +'<label>Fonte geradora · circunstância</label><input value="'+esc(cp.fonte)+'" oninput="updCampo(\''+cp.chave+'\',\'fonte\',this.value)">'
+        +'<label>Possíveis danos (CID/LDRT) — trinca de progressão clínica'+tag+btnPad+'</label>'
+        +'<textarea rows="2" placeholder="'+phDanos+'" oninput="updCampo(\''+cp.chave+'\',\'danos\',this.value)" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--linha,#ccd);border-radius:8px;resize:vertical">'+esc(cp.danos)+'</textarea>'
+        +'<label>Medidas preventivas existentes</label><input value="'+esc(cp.medidas)+'" oninput="updCampo(\''+cp.chave+'\',\'medidas\',this.value)">'
+        +'</div>';
+    });
+  } else {
+    campHtml='<div class="empty" style="padding:10px">Nenhum segmento avaliado ainda. Aplique as ferramentas e volte aqui.</div>';
+  }
+
+  let inconsHtml='';
+  if(R.inconsistencias&&R.inconsistencias.length){
+    inconsHtml='<div class="card" style="border:2px solid #b4232a;background:#fdf3f3">'
+      +'<div style="font-weight:800;color:#b4232a;margin-bottom:6px">⚠ Inconsistência a resolver antes de emitir o inventário</div>'
+      +R.inconsistencias.map(x=>'<div style="font-size:13px;margin-bottom:5px">· '+esc(x.txt)+'</div>').join('')
+      +'<div style="font-size:12px;color:var(--suave)">Resolva na <a href="varredura.html?ghe='+esc(GID)+'">varredura</a> (desmarcar o N/A do eixo) ou exclua o resultado na própria ferramenta. Resultados em eixo N/A não entram no NRO, na decisão de AET nem no plano de ação.</div></div>';
+  }
+  el('conteudo').innerHTML = inconsHtml
+  +'<div class="card"><div class="secTit"><span class="n">1</span> Dados de identificação do GHE</div>'
+    +'<div class="row2"><div><label>Data da avaliação</label><input id="f_data" value="'+esc(inv.dataAval)+'" placeholder="dd/mm/aaaa · in loco"></div>'
+    +'<div><label>Jornada de trabalho</label><input id="f_jornada" value="'+esc(inv.jornada)+'" placeholder="8h/dia · 44h/sem · turno..."></div></div>'
+    +'<label>Descrição do setor</label><textarea id="f_setor" placeholder="Área, piso, circulação, agentes...">'+esc(inv.descSetor)+'</textarea>'
+    +'<label>Descrição da atividade real</label><textarea id="f_atividade" placeholder="O que o trabalhador faz de fato, ciclos, pesos...">'+esc(inv.descAtividade)+'</textarea>'
+    +'<label>Critério de agrupamento (Obs.)</label><textarea id="f_criterio" placeholder="Por que estas funções formam um GHE...">'+esc(inv.criterioAgrup)+'</textarea>'
+    +'<label>Funções / cargos (com H e M)</label>'+funcHtml
+    +'<button class="addf" onclick="addFunc()">＋ Função</button></div>'
+
+  +'<div class="card"><div class="secTit"><span class="n">2</span> Eixos e cálculo (automático do app)</div>'
+    +'<div class="preview">'+eixoHtml+'</div>'
+    +'<div style="margin-top:10px;font-size:12px;font-weight:700;color:var(--tinta2)">Segmentos avaliados (NRO = IE × FeC × S)</div>'
+    +segHtml+'</div>'
+
+  +'<div class="card"><div class="secTit"><span class="n">3</span> Fonte · danos · medidas (por segmento avaliado)</div>'
+    +'<div style="font-size:12px;color:var(--suave);margin-bottom:8px">Já vêm preenchidos com um padrão (Medidas = "Inexistente"). Ajuste só o que for diferente da situação real.</div>'
+    +campHtml+'</div>'
+
+  +'<div class="card"><div class="secTit"><span class="n">4</span> Campos de julgamento (seu crivo técnico)</div>'
+    +'<label>Verbalização dos trabalhadores (NR-17, 17.3.1)</label><textarea id="f_verb" placeholder="Registro fiel e anônimo do que os trabalhadores relataram...">'+esc(inv.verbalizacao)+'</textarea>'
+    +'<label>Ação prioritária</label><textarea id="f_acao" placeholder="Medida de maior prioridade para o pior risco...">'+esc(inv.acaoPrioritaria)+'</textarea></div>'
+
+  +cardAET()
+  +cardPlano()
+
+  +'<div class="card"><button class="btn" onclick="gerar()">📄 Gerar Inventário (Word)</button>'
+    +'<button class="btn sec" onclick="salvarCampos();EC.toastOk&&EC.toastOk(\'Dados salvos no GHE.\')">💾 Só salvar os dados</button></div>'
+
+  +'<div class="foot">O app calcula NRO/PC pela metodologia VOASEG (Rev01, PC5 ≥ 20). Os campos de julgamento e a conferência final são responsabilidade do RT.</div>';
+}
+
+function cardPlano(){
+  const plano=R.inv.plano||[];
+  let h='<div class="card"><div class="secTit"><span class="n">6</span> Plano de ação — NR-17, 17.3.6 · NR-01, 1.5.5.2</div>';
+  h+='<div style="font-size:12px;color:var(--suave);margin-bottom:8px">O botão ⚡ lê o GHE inteiro (segmentos caracterizados, classes PC e PIs da varredura) e sugere ações ancoradas nos itens da NR-17 — motor determinístico, não aleatório. Tudo é editável; você pode apagar e escrever o seu plano. Prazos são sugestão por classe — ajuste ao cronograma do PGR.</div>';
+  h+='<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">'
+    +'<button class="btn" type="button" onclick="gerarPlano()">⚡ Gerar/atualizar sugestões pelos dados</button>'
+    +'<button class="btn sec" type="button" onclick="addAcao()">＋ Ação manual</button></div>';
+  if(!plano.length){ h+='<div class="empty" style="padding:8px">Nenhuma ação ainda. Use ⚡ para gerar pelas medições e varredura, ou ＋ para digitar a sua.</div></div>'; return h; }
+  plano.forEach((a,i)=>{
+    h+='<div class="seg-card" style="position:relative">'
+      +'<button type="button" onclick="delAcao('+i+')" title="Excluir ação" style="position:absolute;top:8px;right:8px;border:none;background:#fdecec;color:#b3261e;border-radius:6px;padding:2px 8px;cursor:pointer;font-weight:700">×</button>'
+      +'<div class="seg-card-tit" style="padding-right:36px">Ação '+(i+1)+' <span class="seg-card-met">'+(a.origem==='auto'?'sugerida pelos dados':'manual (RT)')+'</span></div>'
+      +'<label>Risco / origem</label><input value="'+esc(a.risco||'')+'" oninput="updAcao('+i+',\'risco\',this.value)">'
+      +'<label>Ação / medida de prevenção (editável)</label><textarea rows="3" oninput="updAcao('+i+',\'acao\',this.value)" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--linha,#ccd);border-radius:8px;resize:vertical">'+esc(a.acao||'')+'</textarea>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+      +'<div><label>Hierarquia (NR-01, 1.5.5.1.2)</label><input value="'+esc(a.hier||'')+'" oninput="updAcao('+i+',\'hier\',this.value)"></div>'
+      +'<div><label>Prazo / cronograma</label><input value="'+esc(a.prazo||'')+'" oninput="updAcao('+i+',\'prazo\',this.value)"></div>'
+      +'<div><label>Responsável</label><input value="'+esc(a.resp||'')+'" placeholder="Nome/função" oninput="updAcao('+i+',\'resp\',this.value)"></div>'
+      +'<div><label>Status</label><select onchange="updAcao('+i+',\'status\',this.value)" style="font-size:13px;padding:6px 8px;border:1px solid var(--linha,#ccd);border-radius:8px">'
+        +['Prevista','Em andamento','Concluída','Eficácia verificada (remedição)'].map(s=>'<option'+(a.status===s?' selected':'')+'>'+s+'</option>').join('')+'</select></div>'
+      +'</div>'
+      +'<label>Forma de acompanhamento / aferição de resultados</label><input value="'+esc(a.acomp||'')+'" oninput="updAcao('+i+',\'acomp\',this.value)">'
+      +'</div>';
+  });
+  h+='</div>'; return h;
+}
+function gerarPlano(){
+  colher();
+  const sug=EC.planoAcaoSugestao(EC.findGhe(GID).ghe);
+  if(!R.inv.plano) R.inv.plano=[];
+  const jaTem=new Set(R.inv.plano.map(a=>a.k).filter(Boolean));
+  let add=0;
+  sug.forEach(s=>{ if(!jaTem.has(s.k)){ R.inv.plano.push(s); add++; } });
+  saveInvToGhe(false); render();
+  EC.toastOk&&EC.toastOk(add?add+' ação(ões) sugerida(s) adicionada(s) — edite à vontade.':'Nada novo a sugerir: os riscos atuais já têm ação no plano.');
+}
+function addAcao(){ colher(); if(!R.inv.plano)R.inv.plano=[]; R.inv.plano.push({k:null,risco:'',acao:'',hier:'',prazo:'',resp:'',acomp:'',status:'Prevista',origem:'rt'}); saveInvToGhe(false); render(); }
+function updAcao(i,k,v){ if(R.inv.plano&&R.inv.plano[i]){ R.inv.plano[i][k]=v; saveInvToGhe(false); } }
+function delAcao(i){ colher(); if(R.inv.plano){ R.inv.plano.splice(i,1); saveInvToGhe(false); render(); } }
+function cardAET(){
+  const aet=EC.sugestaoAET(EC.findGhe(GID).ghe);
+  const porte=(EC.proj().porte)||'geral';
+  const editado = R.inv.aetParecer!=null && R.inv.aetParecer!==aet.parecer;
+  const texto = editado ? R.inv.aetParecer : aet.parecer;
+  const selo = aet.indicada===true ? '<span style="font-weight:800;color:#b3261e">AET INDICADA</span>'
+    : aet.indicada==='recomendada' ? '<span style="font-weight:800;color:#b7791f">AET RECOMENDADA (ME/EPP/MEI — 17.3.4)</span>'
+    : aet.indicada==='avaliar' ? '<span style="font-weight:800;color:#b7791f">AVALIAR NECESSIDADE DE AET</span>'
+    : '<span style="font-weight:800;color:#15683e">AET NÃO INDICADA pelos dados</span>';
+  let h='<div class="card"><div class="secTit"><span class="n">5</span> Decisão de AET — NR-17, item 17.3.2</div>';
+  h+='<div style="margin-bottom:8px">'+selo+(aet.alineas.length?' <span style="font-size:12px;color:var(--suave)">· alínea(s) "'+aet.alineas.join('", "')+'"</span>':'')+'</div>';
+  h+='<label>Porte da organização (NR-17, 17.3.4 — muda a obrigatoriedade por "a"/"b")</label>'
+    +'<select onchange="setPorte(this.value)" style="font-size:13px;padding:6px 8px;border:1px solid var(--linha,#ccd);border-radius:8px;margin-bottom:8px">'
+    +'<option value="geral"'+(porte==='geral'?' selected':'')+'>Regra geral — AET obrigatória por qualquer alínea ("a" a "d")</option>'
+    +'<option value="me_epp_12"'+(porte==='me_epp_12'?' selected':'')+'>ME/EPP grau de risco 1 ou 2 — obrigatória só por "c"/"d" (17.3.4.1)</option>'
+    +'<option value="mei"'+(porte==='mei'?' selected':'')+'>MEI — obrigatória só por "c"/"d" (17.3.4.1)</option></select>';
+  h+='<div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px">'
+    +'<label style="display:flex;align-items:flex-start;gap:7px;font-size:13px;cursor:pointer"><input type="checkbox" '+(R.inv.aetPcmso?'checked':'')+' onchange="setAetFlag(\'aetPcmso\',this.checked)" style="margin-top:2px">PCMSO sugeriu AET — alínea "c" (acompanhamento de saúde, 1.5.5.1.1 "c" NR-01)</label>'
+    +(R.inv.aetPcmso?'<input value="'+esc(R.inv.aetPcmsoObs||'')+'" placeholder="Referência: relatório analítico do PCMSO, data, médico responsável" oninput="setAetObs(\'aetPcmsoObs\',this.value)" style="font-size:12px;padding:5px 8px;border:1px solid var(--linha,#ccd);border-radius:6px;margin-left:24px">':'')
+    +'<label style="display:flex;align-items:flex-start;gap:7px;font-size:13px;cursor:pointer"><input type="checkbox" '+(R.inv.aetAcid?'checked':'')+' onchange="setAetFlag(\'aetAcid\',this.checked)" style="margin-top:2px">Análise de acidente/doença apontou causa nas condições de trabalho — alínea "d" (PGR)</label>'
+    +(R.inv.aetAcid?'<input value="'+esc(R.inv.aetAcidObs||'')+'" placeholder="Referência: análise de acidente/CAT nº, doença relacionada, data" oninput="setAetObs(\'aetAcidObs\',this.value)" style="font-size:12px;padding:5px 8px;border:1px solid var(--linha,#ccd);border-radius:6px;margin-left:24px">':'')
+    +'</div>';
+  const tag = editado
+    ? ' <span style="font-size:10px;font-weight:700;color:#b7791f">(editado pelo RT)</span> <button type="button" onclick="restauraParecerAET()" style="font-size:10px;padding:2px 8px;border:1px solid var(--linha,#ccd);border-radius:6px;background:#eef3f7;color:#24435c;cursor:pointer">↺ Parecer automático</button>'
+    : ' <span style="font-size:10px;font-weight:700;color:#15683e">(gerado automaticamente pelos dados — editável)</span>';
+  h+='<label>Parecer / orientação registrada na AEP (17.3.1.2.1)'+tag+'</label>'
+    +'<textarea id="f_aetParecer" rows="5" oninput="updAetParecer(this.value)" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--linha,#ccd);border-radius:8px;resize:vertical">'+esc(texto)+'</textarea>';
+  if(aet.motivos.length){
+    h+='<div style="font-size:11.5px;color:var(--suave);margin-top:6px"><b>Critérios acionados:</b><br>'+aet.motivos.map(m=>'· ["'+m.al+'"] '+esc(m.txt)).join('<br>')+'</div>';
+  }
+  h+='</div>';
+  return h;
+}
+function setPorte(v){ colher(); const pj=EC.proj(); pj.porte=v; EC.salvar(); R=EC.montarInventario(GID); render(); }
+function setAetFlag(k,v){ colher(); R.inv[k]=!!v; if(!v){ delete R.inv[k+'Obs']; } saveInvToGhe(false); R=EC.montarInventario(GID); render(); }
+function setAetObs(k,v){ R.inv[k]=v; saveInvToGhe(false); }
+function updAetParecer(v){ R.inv.aetParecer=v; saveInvToGhe(false); }
+function restauraParecerAET(){ colher(); delete R.inv.aetParecer; saveInvToGhe(false); render(); EC.toastOk&&EC.toastOk('Parecer automático restaurado.'); }
+function fmtN(n){ return (Math.round(n*100)/100).toFixed(2).replace('.',','); }
+function fmt1(n){ return (Math.round(n*100)/100).toFixed(2).replace('.',','); }
+function ensureFuncoes(){ if(!R.inv.funcoes) R.inv.funcoes=[]; if(!R.inv.funcoes.length) R.inv.funcoes=[{cargo:'',h:'',m:''}]; }
+function updFunc(i,k,v){ ensureFuncoes(); R.inv.funcoes[i][k]=v; }
+function updCampo(chave,campo,valor){
+  if(!R.inv.campos) R.inv.campos={};
+  if(!R.inv.campos[chave]) R.inv.campos[chave]={};
+  R.inv.campos[chave][campo]=valor;
+  const f=EC.findGhe(GID); if(f){ f.ghe.inv=R.inv; EC.salvar(); }
+}
+function addFunc(){ ensureFuncoes(); R.inv.funcoes.push({cargo:'',h:'',m:''}); saveInvToGhe(false); render(); }
+function restauraTrinca(chave){
+  // remove o texto do RT: campos() volta a entregar a trinca padrão (campo-dono no core)
+  colher();
+  const f=EC.findGhe(GID); if(!f) return;
+  const c=(f.ghe.inv&&f.ghe.inv.campos)?f.ghe.inv.campos[chave]:null;
+  if(c){ delete c.danos; EC.salvar(); }
+  R = EC.montarInventario(GID);
+  render();
+  EC.toastOk&&EC.toastOk('Trinca padrão do Quadro XX restaurada.');
+}
+function updFec(idMetodo,valor){
+  // colhe o que já foi digitado antes de re-renderizar (não perder texto)
+  colher();
+  updCampo('fec:'+idMetodo,'fec',parseFloat(valor));
+  R = EC.montarInventario(GID);   // recalcula P · NRO · PC · herança do eixo
+  render();
+  EC.toastOk&&EC.toastOk('FeC '+String(valor).replace('.',',')+' aplicado — NRO e classe recalculados.');
+}
+function delFunc(i){ ensureFuncoes(); R.inv.funcoes.splice(i,1); if(!R.inv.funcoes.length)R.inv.funcoes=[{cargo:'',h:'',m:''}]; saveInvToGhe(false); render(); }
+
+function colher(){
+  R.inv.dataAval = el('f_data').value.trim();
+  R.inv.jornada = el('f_jornada').value.trim();
+  R.inv.descSetor = el('f_setor').value.trim();
+  R.inv.descAtividade = el('f_atividade').value.trim();
+  R.inv.criterioAgrup = el('f_criterio').value.trim();
+  R.inv.verbalizacao = el('f_verb').value.trim();
+  R.inv.acaoPrioritaria = el('f_acao').value.trim();
+}
+function saveInvToGhe(colherDom){
+  if(colherDom) colher();
+  const f = EC.findGhe(GID); if(!f) return;
+  f.ghe.inv = R.inv; EC.salvar();
+}
+function salvarCampos(){ saveInvToGhe(true); }
+
+/* ============ GERADOR WORD (Word-HTML, offline) ============ */
+function gerar(){
+  saveInvToGhe(true);
+  R = EC.montarInventario(GID); // recalcula com dados atualizados
+  const html = montarWordHTML(R);
+  const blob = new Blob(['\ufeff'+html], {type:'application/msword'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const nomeArq = 'Inventario_'+(R.ghe||'GHE').replace(/[^\w]/g,'_').slice(0,30)+'.doc';
+  a.href=url; a.download=nomeArq; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+  EC.toastOk&&EC.toastOk('Inventário gerado. Abra no Word.');
+}
+
+function pcColor(pc){ return EC.pcCor(pc).c; }   // paleta única da régua — vive no core
+function pcFill(pc){ return EC.pcCor(pc).bg; }
+function clsColor(c){ if(c==='PI')return '#b4232a'; if(c==='Conforme')return '#0f7a4d'; if(c==='N/A')return '#61707f'; return pcColor(c); }
+
+// Itens da NR-17 por eixo (resumidos) — status derivado da varredura
+const NOMES_EIXO={1:'1 · Mobiliário',2:'2 · Equipamentos',3:'3 · Condições ambientais',4:'4 · Organização do trabalho',5:'5 · Manuseio de cargas',6:'6 · Fatores psicossociais'};
+
+function montarWordHTML(R){
+  const inv=R.inv, b=R.brand||{};
+  const T='#16233a', OURO='#b8912e', CINZA='#61707f', LINHA='#c9d2dc', PAPEL='#eef3f7', VC='#e6efdf', VM='#f7e3e3';
+  const totalH=R.totalH||0, totalM=R.totalM||0, efetivo=R.efetivo||0;
+
+  let s='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">';
+  s+='<head><meta charset="utf-8"><title>Inventário</title>';
+  s+='<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>90</w:Zoom></w:WordDocument></xml><![endif]-->';
+  s+='<style>@page Section1{size:29.7cm 21.0cm;mso-page-orientation:landscape;margin:1.0cm 1.0cm 1.0cm 1.0cm;} div.Section1{page:Section1;} '
+    +'@page{size:29.7cm 21.0cm;mso-page-orientation:landscape;margin:1.0cm;} body{font-family:Calibri,Arial,sans-serif;font-size:10pt;color:#1b2431;} '
+    +'table{border-collapse:collapse;width:100%;} td,th{border:0.5pt solid '+LINHA+';padding:3pt 5pt;vertical-align:middle;} '
+    +'table.matriz td{padding:2pt 3pt;font-size:8pt;} table.matriz .hd,table.matriz .hdl{font-size:7.5pt;} '
+    +'h1{font-size:15pt;color:'+T+';} h2{font-size:12pt;color:'+T+';margin:10pt 0 4pt;} .cinza{color:'+CINZA+';font-size:8.5pt;font-style:italic;} '
+    +'.hd{background:'+T+';color:#fff;font-weight:bold;font-size:8pt;text-align:center;} .hdl{background:'+T+';color:#fff;font-weight:bold;font-size:8pt;} '
+    +'.rule{border-bottom:1.5pt solid '+OURO+';height:1px;margin:8pt 0;}</style></head><body><div class="Section1">';
+
+  // cabeçalho
+  // NC-12 · cabeçalho: empresa avaliada, RT com credenciais, CNPJ da VOASEG em campo próprio
+  const rtNome = (b.nome||'VOASEG ENGENHARIA');
+  const rtCred = (b.reg||''); // credenciais do RT (CRP, TST) — campo livre da marca
+  s+='<p style="margin:0"><b style="color:'+OURO+'">'+esc(rtNome.toUpperCase())+'</b><b style="color:'+T+'">   |   Inventário de Riscos Ocupacionais — Avaliação Ergonômica Preliminar (NR-01 · NR-17)</b></p>';
+  s+='<p style="margin:2pt 0"><b>Empresa avaliada:</b> '+esc(R.empresa||'—')+(R.inv.cnpjAvaliada?(' · CNPJ '+esc(R.inv.cnpjAvaliada)):'')+(R.inv.unidade?(' · '+esc(R.inv.unidade)):'')+'</p>';
+  s+='<p class="cinza" style="margin:2pt 0"><b>RT:</b> '+esc(rtNome)+(rtCred?(' — '+esc(rtCred)):'')+' · VOASEG Engenharia · CNPJ 56.145.447/0001-03 · Rev. '+(esc(R.inv.rev||'00'))+' · gerado pelo ErgoCampo · Metodologia AEP Unificada VOASEG Rev. 01</p>';
+
+  // identificação
+  s+='<table style="margin-top:6pt"><tr><td class="hdl" style="width:12%">GHE</td><td class="hdl" style="width:26%">Setor</td><td class="hdl">Função / cargo</td><td class="hd" style="width:6%">H</td><td class="hd" style="width:6%">M</td><td class="hd" style="width:8%">Total</td></tr>';
+  const fs=(inv.funcoes&&inv.funcoes.length)?inv.funcoes:[{cargo:'—',h:'',m:''}];
+  fs.forEach((f,i)=>{
+    const t=(parseInt(f.h)||0)+(parseInt(f.m)||0);
+    s+='<tr><td>'+(i===0?'<b>'+esc(R.ghe)+'</b>':'')+'</td><td>'+(i===0?esc(R.setor):'')+'</td><td>'+esc(f.cargo||'—')+'</td><td style="text-align:center">'+esc(f.h||'')+'</td><td style="text-align:center">'+esc(f.m||'')+'</td><td style="text-align:center"><b>'+(t||'')+'</b></td></tr>';
+  });
+  s+='<tr><td colspan="3" style="background:'+PAPEL+'"><b>Efetivo do GHE</b></td><td style="background:'+PAPEL+';text-align:center"><b>'+totalH+'</b></td><td style="background:'+PAPEL+';text-align:center"><b>'+totalM+'</b></td><td style="background:'+PAPEL+';text-align:center"><b>'+efetivo+'</b></td></tr></table>';
+
+  function linha(rot,val){ if(!val)return ''; return '<table style="margin-top:3pt"><tr><td><b>'+rot+'</b> '+esc(val)+'</td></tr></table>'; }
+  s+=linha('Data da avaliação do setor/GHE:',inv.dataAval);
+  s+=linha('Descrição do setor:',inv.descSetor);
+  s+=linha('Descrição da atividade real:',inv.descAtividade);
+  s+=linha('Jornada de trabalho:',inv.jornada);
+  s+=linha('Obs. — Critério de agrupamento:',inv.criterioAgrup);
+
+  // inventário por dimensão — colunas normativas completas (itens 4,5,6,7)
+  s+='<h2>Inventário por dimensão — '+esc(R.ghe)+'</h2>';
+  s+='<table class="matriz"><tr>'
+    +'<td class="hdl" style="width:6%">Dim./item</td>'
+    +'<td class="hdl" style="width:16%">Perigo / fator de risco</td>'
+    +'<td class="hdl" style="width:12%">Fonte geradora · circunstância</td>'
+    +'<td class="hd" style="width:8%">Método</td>'
+    +'<td class="hd" style="width:8%">Possíveis danos</td>'
+    +'<td class="hd" style="width:11%">Medidas existentes</td>'
+    +'<td class="hd" style="width:5%">Escore</td>'
+    +'<td class="hd" style="width:3%">IE</td>'
+    +'<td class="hd" style="width:3%">FeC</td>'
+    +'<td class="hd" style="width:3%">P</td>'
+    +'<td class="hd" style="width:3%">S</td>'
+    +'<td class="hd" style="width:4%">NRO</td>'
+    +'<td class="hd" style="width:7%">Situação</td>'
+    +'<td class="hd" style="width:6%">Classificação</td>'
+    +'<td class="hd" style="width:4%">AET</td></tr>';
+  const NCOL=15; // colspan do resumo
+
+  // subitens NR-17 por eixo (item 5) e perigo/fonte-padrão por eixo (itens 4,6)
+  const NR17_EIXO={1:'17.6',2:'17.7',3:'17.8',4:'17.4',5:'17.4/17.5',6:'COPSOQ'};
+  const metChecklist=(n)=> n===6 ? 'COPSOQ II' : 'Checklist NR-17 ('+NR17_EIXO[n]+') · obs. + entrevista';
+  const PERIGO_EIXO={1:'Mobiliário inadequado à antropometria',2:'Máquina/ferramenta inadequada',3:'Condição ambiental desfavorável',4:'Organização do trabalho nociva',5:'Sobrecarga biomecânica',6:'Fator psicossocial de risco'};
+  const FONTE_EIXO={1:'Posto de trabalho',2:'Equipamento/ferramenta',3:'Ambiente do posto',4:'Gestão/ritmo/metas',5:'Tarefa de esforço/postura',6:'Organização e relações'};
+  function aetCell(pc){
+    return (pc==='PC4'||pc==='PC5')
+      ? '<b style="color:#b4232a">Sim</b>'
+      : '<b style="color:#0f7a4d">Não</b>';
+  }
+  // célula de cálculo vazia p/ item de checklist (Escore·IE·FeC·P·S·NRO = 6 traços)
+  const calcVazio='<td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td>';
+
+  R.eixos.forEach(e=>{
+    const E=EC.EIXOS.find(x=>String(x.n)===String(e.n));
+    if(e.status==='N/A'){
+      const nota=e.inconsistente?' · <b style="color:#b4232a">ATENÇÃO: há resultado de ferramenta registrado neste eixo (não computado) — inconsistência a resolver antes da emissão</b>':'';
+      s+='<tr><td colspan="'+NCOL+'" style="background:#eceff2"><b style="color:'+CINZA+';font-size:8pt">'+esc(NOMES_EIXO[e.n])+' — N/A · eixo não aplicável a este GHE (marcado na varredura)</b>'+nota+'</td></tr>';
+      return;
+    }
+    const ehClasse=/^PC[1-5]$/.test(e.status);
+    let resumo, fill;
+    if(ehClasse){
+      fill=pcFill(e.status);
+      resumo=NOMES_EIXO[e.n]+' — RESUMO: '+e.status+' · NRO '+fmtN(e.nro)+' (pior segmento)'
+        +(e.piItens?' · contém '+e.piItens+' PI de checklist':'')
+        ;
+    } else if(e.status==='PI'){
+      fill='#f8dcdc';
+      resumo=NOMES_EIXO[e.n]+' — RESUMO: CONTÉM '+(e.piItens||'')+' PI (perigo identificado · a caracterizar por ferramenta)';
+    } else if(e.status==='PEND'){
+      fill='#f3e8cf';
+      resumo=NOMES_EIXO[e.n]+' — RESUMO: NÃO AVALIADO (itens sem resposta na varredura)';
+    } else {
+      fill='#dff0e6';
+      resumo=NOMES_EIXO[e.n]+' — RESUMO: OK (avaliado · sem não conformidade)';
+    }
+    s+='<tr><td colspan="'+NCOL+'" style="background:'+fill+'"><b style="color:'+T+';font-size:8pt">'+esc(resumo)+'</b></td></tr>';
+
+    // itens REAIS da varredura (EC.EIXOS) com a situação REAL respondida (R.resp)
+    if(E&&E.tipo!=='triagem'&&E.itens){
+      E.itens.forEach((it,idx)=>{
+        const r=R.respostas[e.n+'_'+idx]||{};
+        const st = r.v==='PI' ? 'PI' : (r.v==='OK' ? 'Conforme' : (r.v==='NA' ? 'N/A' : 'Não avaliado'));
+        const stColor = st==='PI' ? '#b4232a' : (st==='Conforme' ? '#0f7a4d' : CINZA);
+        const m=(it.x||'').match(/^(\d+\.\d+)\s+(.*)$/);
+        const num=m?m[1]:(e.n+'.'+(idx+1)), texto=m?m[2]:it.x;
+        s+='<tr><td style="font-weight:bold;color:'+T+'">'+esc(num)+'</td>'
+          +'<td style="font-size:8pt">'+esc(texto)+(it.r?' <span style="font-size:6.5pt;color:'+CINZA+'">('+esc(it.r)+')</span>':'')
+          +(r.obs?'<br><span style="font-size:6.5pt;color:#b4232a">Obs. campo: '+esc(r.obs)+'</span>':'')+'</td>'
+          +'<td style="font-size:7.5pt;color:'+CINZA+'">'+esc(st==='PI'?PERIGO_EIXO[e.n]:'—')+'</td>'
+          +'<td style="font-size:7pt">'+esc(metChecklist(e.n))+'</td>'
+          +'<td style="font-size:7pt;text-align:center;color:'+CINZA+'">—</td>'
+          +'<td style="font-size:7pt;color:'+CINZA+'">'+(st==='PI'?'Inexistente':'—')+'</td>'
+          +calcVazio
+          +'<td style="text-align:center"><b style="color:'+stColor+'">'+st+'</b></td>'
+          +'<td style="text-align:center;color:'+CINZA+'">'+(st==='PI'?'a caracterizar':'—')+'</td>'
+          +'<td style="text-align:center;color:'+CINZA+'">—</td></tr>';
+      });
+    }
+    // eixos de triagem: famílias com marcação real F/D/Fo e método indicado
+    if(E&&E.tipo==='triagem'&&E.familias){
+      E.familias.forEach((f,idx)=>{
+        const r=R.respostas['T'+e.n+'_'+idx]||{};
+        const fat=[r.F?'Frequente':'',r.D?'Duradouro':'',r.Fo?'Com força':''].filter(Boolean).join(' · ');
+        const st=fat?'PI':'Conforme';
+        const stColor=fat?'#b4232a':'#0f7a4d';
+        s+='<tr><td style="font-weight:bold;color:'+T+'">'+e.n+'.'+(idx+1)+'</td>'
+          +'<td style="font-size:8pt">'+esc(f.f)+(fat?' <b style="color:#b4232a">('+fat+')</b>':'')
+          +(r.obs?'<br><span style="font-size:6.5pt;color:#b4232a">Obs. campo: '+esc(r.obs)+'</span>':'')+'</td>'
+          +'<td style="font-size:7.5pt;color:'+CINZA+'">'+esc(fat?PERIGO_EIXO[e.n]:'—')+'</td>'
+          +'<td style="font-size:7pt">'+esc(fat?('Aprofundar: '+f.m):'Triagem de famílias')+'</td>'
+          +'<td style="font-size:7pt;text-align:center;color:'+CINZA+'">—</td>'
+          +'<td style="font-size:7pt;color:'+CINZA+'">—</td>'
+          +calcVazio
+          +'<td style="text-align:center"><b style="color:'+stColor+'">'+st+'</b></td>'
+          +'<td style="text-align:center;color:'+CINZA+'">'+(fat?'a caracterizar':'—')+'</td>'
+          +'<td style="text-align:center;color:'+CINZA+'">—</td></tr>';
+      });
+    }
+
+    // segmentos caracterizados — usa campos editáveis (sg.cp)
+    R.segmentos.filter(sg=>sg.eixo===e.n).forEach(sg=>{
+      const cp=sg.cp||{};
+      // nota dos métodos complementares (opção 2)
+      let notaCompl='';
+      if(sg.compl && sg.compl.length){
+        const lista=sg.compl.map(c=>esc(c.metodo)+' ('+esc(c.veredito||('IE '+fmtN(c.ie)))+')').join('; ');
+        notaCompl='<br><span style="font-size:6.5pt;color:'+CINZA+'">Também avaliado por: '+lista+' — prevaleceu '+esc(sg.metodo)+' (pior NRO).</span>';
+      }
+      // Rev01 5.6.1: FeC < 1,00 só se sustenta com justificativa expressa no inventário
+      if(sg.fec<1){
+        const j=(sg.fecJust&&sg.fecJust.trim())?esc(sg.fecJust):'[PENDENTE — preencher no app: controle aplicado · insumo não afetado · fundamento técnico]';
+        notaCompl+='<br><span style="font-size:6.5pt;color:'+CINZA+'"><b>FeC '+fmtN(sg.fec)+' (exceção Quadro 10):</b> '+j+'</span>';
+      }
+      s+='<tr><td style="font-style:italic;color:'+T+'">'+esc(sg.seg)+'</td>'
+        +'<td style="font-size:8pt">'+esc(sg.veredito||sg.metodo)+notaCompl+'</td>'
+        +'<td style="font-size:7.5pt">'+esc(cp.fonte||'—')+'</td>'
+        +'<td style="text-align:center;font-size:7.5pt">'+esc(sg.metodo)+'</td>'
+        +'<td style="text-align:center;font-size:7pt">'+esc(cp.danos||'—')+'</td>'
+        +'<td style="font-size:7pt">'+esc(cp.medidas||'Inexistente')+'</td>'
+        +'<td style="text-align:center;font-size:7pt">'+esc(sg.veredito||'—')+'</td>'
+        +'<td style="text-align:center">'+fmtN(sg.ie)+'</td>'
+        +'<td style="text-align:center">'+fmtN(sg.fec)+'</td>'
+        +'<td style="text-align:center">'+fmtN(sg.p)+'</td>'
+        +'<td style="text-align:center">'+sg.s+'</td>'
+        +'<td style="text-align:center;background:'+pcFill(sg.pc)+'"><b>'+fmtN(sg.nro)+'</b></td>'
+        +'<td style="text-align:center;font-size:7pt"><b style="color:'+pcColor(sg.pc)+'">Risco caract.</b></td>'
+        +'<td style="text-align:center;background:'+pcFill(sg.pc)+'"><b style="color:'+pcColor(sg.pc)+'">'+sg.pc+'</b></td>'
+        +'<td style="text-align:center">'+aetCell(sg.pc)+'</td></tr>';
+    });
+  });
+  s+='</table>';
+  s+='<p class="cinza">Cálculo: Escore → IE → FeC → P = máx(round(IE×FeC,2); 1,00) → S → NRO = round(P×S,2) → Classe. Situação (item de checklist): Conforme (verde) = requisito atendido · PI (vermelho) = não conformidade = perigo identificado que aciona aprofundamento por ferramenta. Segmento avaliado (com cálculo) = Risco caracterizado, com Classificação PC1–PC5. N/A = não pertinente. Um método por segmento; havendo mais de um, prevalece o pior NRO e os demais ficam como complementar. O resumo do eixo herda o pior NRO dos segmentos. Severidade central (Quadro 5): coluna/lombar = 5 · MMSS = 4 · psicossocial/carga mental = 3. FeC conforme Quadro 3 (1,00 · 0,75 · 0,50 · 0,25 · 0,10) e regra de precedência biomecânica do Quadro 10: FeC = 1,00 obrigatório nos métodos cujos insumos já capturam os controles; exceção admissível somente REBA/RULA (e OWAS com amostragem pontual) — rodízio formal documentado, limite 0,75, com justificativa expressa. Régua (Quadro 4, AEP Rev01): PC1 ≤ 4,00 · PC2 ≤ 5,99 · PC3 ≤ 12,00 · PC4 ≤ 19,99 · PC5 ≥ 20,00. Fonte, danos e medidas editáveis pelo RT (padrão: Medidas = Inexistente).</p>';
+
+  // régua (item 3 · cores corretas)
+  s+='<p style="margin:6pt 0 2pt"><b style="font-size:9pt">Régua de classificação — NRO = P × S (Quadro 4, AEP Rev01):</b></p>';
+  s+='<table style="margin-top:2pt"><tr>'
+    +'<td style="background:#dce8fb;text-align:center"><b style="color:#1f5fbf">PC1 · Aceitável</b><br>NRO ≤ 4,00</td>'
+    +'<td style="background:#dff0e6;text-align:center"><b style="color:#0f7a4d">PC2 · Baixo</b><br>4,01–5,99</td>'
+    +'<td style="background:#fbf3d0;text-align:center"><b style="color:#c9a227">PC3 · Moderado</b><br>6,00–12,00</td>'
+    +'<td style="background:#f8dcdc;text-align:center"><b style="color:#b4232a">PC4 · Crítico</b><br>12,01–19,99</td>'
+    +'<td style="background:#d9d9d9;text-align:center"><b style="color:#111111">PC5 · Inaceitável</b><br>NRO ≥ 20,00</td></tr></table>';
+
+  // verbalização e ação
+  if(inv.verbalizacao){
+    s+='<h2>Verbalização dos trabalhadores (NR-17, 17.3.1)</h2>';
+    s+='<table><tr><td style="background:'+PAPEL+'"><i>“'+esc(inv.verbalizacao)+'”</i></td></tr></table>';
+  }
+  // ação prioritária + AET — decisão ÚNICA do core (NR-17, 17.3.2 "a"-"d" + 17.3.4)
+  s+='<h2>Ação prioritária e decisão de AET (NR-17, item 17.3.2)</h2>';
+  const aetDec=EC.sugestaoAET(EC.findGhe(GID).ghe);
+  const aetTxt=(inv.aetParecer!=null&&inv.aetParecer.trim())?inv.aetParecer:aetDec.parecer;
+  s+='<table><tr><td style="width:42%"><b>Ação prioritária</b><br>'+esc(inv.acaoPrioritaria||'—')+'</td><td style="width:58%"><b>Análise Ergonômica do Trabalho (AET)</b><br>'+esc(aetTxt)+'</td></tr></table>';
+
+  // plano de ação (NR-17, 17.3.6 · NR-01, 1.5.5.2)
+  const plano=inv.plano||[];
+  if(plano.length){
+    s+='<h2>Plano de ação (NR-17, item 17.3.6 · NR-01, item 1.5.5.2)</h2>';
+    s+='<table><tr><td class="hd" style="width:20%">Risco / origem</td><td class="hd" style="width:34%">Ação / medida de prevenção</td><td class="hd" style="width:10%">Hierarquia</td><td class="hd" style="width:10%">Prazo</td><td class="hd" style="width:10%">Responsável</td><td class="hd" style="width:11%">Acompanhamento / aferição</td><td class="hd" style="width:5%">Status</td></tr>';
+    plano.forEach(a=>{ s+='<tr><td style="font-size:7pt">'+esc(a.risco||'—')+'</td><td style="font-size:7pt">'+esc(a.acao||'—')+'</td><td style="font-size:7pt;text-align:center">'+esc(a.hier||'—')+'</td><td style="font-size:7pt;text-align:center">'+esc(a.prazo||'—')+'</td><td style="font-size:7pt;text-align:center">'+esc(a.resp||'—')+'</td><td style="font-size:7pt">'+esc(a.acomp||'—')+'</td><td style="font-size:7pt;text-align:center">'+esc(a.status||'—')+'</td></tr>'; });
+    s+='</table>';
+    s+='<p class="cinza">Hierarquia das medidas conforme NR-01, 1.5.5.1.2. Eficácia demonstrada por remedição pelo mesmo método (NR-01, 1.5.4.4.6 "a"). Prazos definidos pelo RT no cronograma do PGR.</p>';
+  }
+
+  // assinatura (NC-12)
+  s+='<p style="margin-top:20pt">________________________________</p>';
+  s+='<p style="margin:2pt 0"><b>'+esc(rtNome)+'</b>'+(rtCred?(' — '+esc(rtCred)):'')+'</p>';
+  s+='<p class="cinza">Responsável técnico · VOASEG Engenharia · CNPJ 56.145.447/0001-03 · Inventário gerado pelo ErgoCampo — a gradação e a conferência final são de responsabilidade do RT.</p>';
+
+  s+='</div></body></html>';
+  return s;
+}
+
+init();
+</script>
+</body>
+</html>
